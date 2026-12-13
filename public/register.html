@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация — Мини-форум</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="form-container">
+    <h2>Регистрация</h2>
+    <form id="reg-form">
+      <input type="text" id="username" placeholder="Имя пользователя" required minlength="3">
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="password" id="password" placeholder="Пароль (мин. 6 символов)" required minlength="6">
+      <button type="submit">Зарегистрироваться</button>
+      <p id="error" class="error"></p>
+    </form>
+    <p>Уже есть аккаунт? <a href="login.html">Войти</a></p>
+  </div>
+  <script>
+    document.getElementById('reg-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('username').value,
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        location.href = 'index.html';
+      } else {
+        document.getElementById('error').textContent = data.error || 'Ошибка регистрации';
+      }
+    };
+  </script>
+</body>
+</html>

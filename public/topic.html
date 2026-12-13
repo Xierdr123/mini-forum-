@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Тема — Мини-форум</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="index.html">Мини-форум</a></h1>
+    <nav id="nav"></nav>
+  </header>
+  <main>
+    <div id="topic-detail"></div>
+    <div id="messages"></div>
+    <form id="message-form" style="display:none;">
+      <textarea id="content" placeholder="Ваше сообщение..." required></textarea>
+      <button type="submit">Отправить</button>
+      <p id="error" class="error"></p>
+    </form>
+  </main>
+  <script src="app.js"></script>
+  <script>
+    const topicId = new URLSearchParams(location.search).get('id');
+    async function loadTopic() {
+      const res = await fetch(`/api/topics/${topicId}`);
+      if (!res.ok) { document.getElementById('topic-detail').innerHTML = '<p>Тема не найдена</p>'; return; }
+      const topic = await res.json();
+      document.getElementById('topic-detail').innerHTML = `
+        <h2>${topic.title}</h2>
+        <p>${topic.description || ''}</p>
+        <small>Автор: ${topic.User?.username || 'Неизвестен'} | ${new Date(topic.createdAt).toLocaleString()}</small>
+      `;
+      const msgs = topic.Messages || [];
+      document.getElementById('messages').innerHTML = msgs.map(m => `
+        <div class="message">
+          <strong>${m.User?.username || 'Аноним'}</strong>: ${m.content}
+          <small>${new Date(m.createdAt).toLocaleString()}</small>
+        </div>
+      `).join('') || '<p>Сообщений пока нет</p>';
+      if (localStorage.getItem('token')) document.getElementById('message-form').style.display = 'block';
+    }
+    document.getElementById('message-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/${topicId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ content: document.getElementById('content').value })
+      });
+      if (res.ok) { document.getElementById('content').value = ''; loadTopic(); }
+      else { const d = await res.json(); document.getElementById('error').textContent = d.error; }
+    };
+    loadTopic();
+  </script>
+</body>
+</html>
